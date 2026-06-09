@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Grade 9 Mathematics Interactive Diagnostic Test</title>
+    <style>
+        :root {
+            --bg-gradient: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+            --card-bg: rgba(255, 255, 255, 0.06);
+            --card-border: rgba(255, 255, 255, 0.1);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --accent-primary: #6366f1;
+            --accent-hover: #4f46e5;
+            --color-correct: #10b981;
+            --color-wrong: #ef4444;
+            
+            /* Kahoot-Inspired Elegant Palette */
+            --choice-0: #ef4444; /* Red */
+            --choice-1: #3b82f6; /* Blue */
+            --choice-2: #eab308; /* Yellow */
+            --choice-3: #22c55e; /* Green */
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+
+        body {
+            background: var(--bg-gradient);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 840px;
+            perspective: 1000px;
+        }
+
+        .card {
+            background: var(--card-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--card-border);
+            border-radius: 24px;
+            padding: 40px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+            display: none;
+            transition: transform 0.4s ease, opacity 0.4s ease;
+        }
+
+        .card.active {
+            display: block;
+        }
+
+        /* Screen States */
+        #start-screen {
+            text-align: center;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 12px;
+            background: linear-gradient(to right, #a5b4fc, #6366f1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: 800;
+        }
+
+        .subtitle {
+            color: var(--text-muted);
+            margin-bottom: 32px;
+            font-size: 1.1rem;
+        }
+
+        .btn-action {
+            background: var(--accent-primary);
+            color: white;
+            border: none;
+            padding: 16px 40px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            border-radius: 14px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+        }
+
+        .btn-action:hover {
+            background: var(--accent-hover);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(99, 102, 241, 0.4);
+        }
+
+        /* Stats Header */
+        .quiz-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+            border-bottom: 1px solid var(--card-border);
+            padding-bottom: 16px;
+        }
+
+        .progress-tag {
+            font-weight: 600;
+            color: var(--accent-primary);
+            background: rgba(99, 102, 241, 0.15);
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+        }
+
+        .score-tag {
+            font-weight: 700;
+            color: #eab308;
+        }
+
+        /* Question Content */
+        .question-box {
+            font-size: 1.35rem;
+            line-height: 1.5;
+            margin-bottom: 32px;
+            font-weight: 600;
+        }
+
+        /* Choices Grid Layout */
+        .choices-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        @media (max-width: 640px) {
+            .choices-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .choice-btn {
+            background: rgba(255,255,255,0.03);
+            border: 2px solid var(--card-border);
+            color: var(--text-main);
+            padding: 20px;
+            border-radius: 16px;
+            font-size: 1.1rem;
+            text-align: left;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            align-items: center;
+            font-weight: 500;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .choice-btn::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 6px;
+            transition: width 0.2s;
+        }
+        .choice-btn.c-0::before { background: var(--choice-0); }
+        .choice-btn.c-1::before { background: var(--choice-1); }
+        .choice-btn.c-2::before { background: var(--choice-2); }
+        .choice-btn.c-3::before { background: var(--choice-3); }
+
+        .choice-btn:hover:not([disabled]) {
+            background: rgba(255,255,255,0.08);
+            border-color: rgba(255,255,255,0.3);
+            transform: scale(1.01);
+        }
+
+        .choice-btn[disabled] {
+            cursor: not-allowed;
+            opacity: 0.4;
+        }
+
+        /* Selection Verification Rule States */
+        .choice-btn.correct-glow {
+            background: rgba(16, 185, 129, 0.15) !important;
+            border-color: var(--color-correct) !important;
+            opacity: 1 !important;
+            font-weight: 700;
+        }
+
+        .choice-btn.wrong-glow {
+            background: rgba(239, 68, 68, 0.15) !important;
+            border-color: var(--color-wrong) !important;
+            opacity: 1 !important;
+        }
+
+        /* Feedback Explanation Drawers */
+        .explanation-panel {
+            display: none;
+            background: rgba(15, 23, 42, 0.6);
+            border-radius: 16px;
+            padding: 24px;
+            margin-top: 24px;
+            border-left: 4px solid var(--accent-primary);
+            animation: slideIn 0.3s ease-out forwards;
+        }
+
+        .explanation-panel.correct-panel { border-left-color: var(--color-correct); }
+        .explanation-panel.wrong-panel { border-left-color: var(--color-wrong); }
+
+        .status-header {
+            font-size: 1.25rem;
+            font-weight: 700;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .explanation-body {
+            color: var(--text-muted);
+            line-height: 1.6;
+            font-size: 1.05rem;
+        }
+
+        .footer-control {
+            display: flex;
+            justify-content: flex-end;
+            margin-top: 24px;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div id="start-screen" class="card active">
+        <h1>Mathematics 9</h1>
+        <p class="subtitle">Diagnostic Examination • S.Y. 2026 – 2027</p>
+        <button class="btn-action" onclick="initializeQuizEngine()">Begin Diagnostic</button>
+    </div>
+
+    <div id="quiz-screen" class="card">
+        <div class="quiz-header">
+            <span id="progress-indicator" class="progress-tag">Question 1 of 40</span>
+            <span id="score-indicator" class="score-tag">Points: 0</span>
+        </div>
+        <div id="question-text" class="question-box"></div>
+        <div class="choices-grid" id="choices-container">
+            <button class="choice-btn c-0" onclick="verifySelection(0)"></button>
+            <button class="choice-btn c-1" onclick="verifySelection(1)"></button>
+            <button class="choice-btn c-2" onclick="verifySelection(2)"></button>
+            <button class="choice-btn c-3" onclick="verifySelection(3)"></button>
+        </div>
+
+        <div id="explanation-box" class="explanation-panel">
+            <div id="status-text" class="status-header"></div>
+            <p id="explanation-text" class="explanation-body"></p>
+            <div class="footer-control">
+                <button id="next-btn" class="btn-action" onclick="advanceQuiz()">Continue</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="result-screen" class="card" style="text-align: center;">
+        <h1>Diagnostic Completed</h1>
+        <p class="subtitle">Evaluation Assessment Framework Breakdown</p>
+        <div style="font-size: 4rem; font-weight: 800; color: #eab308; margin: 24px 0;" id="final-metrics">0 / 40</div>
+        <p id="performance-feedback" style="margin-bottom: 32px; color: var(--text-muted); line-height: 1.5;"></p>
+        <button class="btn-action" onclick="window.location.reload()">Restart Application</button>
+    </div>
+</div>
+
+<script>
+const dataset = [
+    {
+        q: "In a geometry activity, a small dot is used to mark the exact corner where two edges of a table meet. The dot has no length, width, or thickness, but it shows an exact location. What geometric idea is being represented?",
+        a: ["Line", "Plane", "Point", "Ray"],
+        c: 2,
+        e: "A point shows position or an exact location only. It completely lacks thickness, physical depth, length, or width dimensions."
+    },
+    {
+        q: "A carpenter marks two endpoints on a wooden board and draws only the straight path between those two endpoints. The drawn part does not extend beyond the marks. What geometric figure is best described?",
+        a: ["Line segment", "Line", "Plane", "Ray"],
+        c: 0,
+        e: "A line segment is a structural component of a line that connects two specific, fixed endpoints without extending past them."
+    },
+    {
+        q: "During a construction task, a compass and straightedge are used to draw a line that meets another line at a right angle without measuring with a protractor. What mathematical skill is being applied?",
+        a: ["Estimating an angle visually", "Constructing perpendicular lines", "Measuring the length of a ray", "Plotting points on a coordinate plane"],
+        c: 1,
+        e: "Drawing intersections forming 90-degree right angles without manual protractor verification is specifically termed constructing perpendicular lines."
+    },
+    {
+        q: "Two angles in a window frame have measures of 35° and 55°. Their measures add up to 90°. What relationship do the two angles have?",
+        a: ["Supplementary angles", "Complementary angles", "Vertical angles", "Linear pair"],
+        c: 1,
+        e: "When the geometric sum of two distinct angles equals exactly 90°, they are classified as complementary angles."
+    },
+    {
+        q: "A pair of parallel railings is crossed by a diagonal support. One angle above the first railing and on the same side of the diagonal support matches the position of another angle above the second railing. What type of angle pair is described?",
+        a: ["Adjacent angles", "Corresponding angles", "Complementary angles", "Vertical angles"],
+        c: 1,
+        e: "Angles occupying identical positions at intersections where a transversal intersects parallel paths are corresponding angles."
+    },
+    {
+        q: "Which relation is a function?",
+        a: ["{(2, 3), (2, 5), (4, 7), (6, 9)}", "{(1, 4), (3, 4), (1, 6), (5, 8)}", "{(-2, 1), (0, 3), (2, 5), (4, 7)}", "{(5, 2), (5, 3), (5, 4), (5, 6)}"],
+        c: 2,
+        e: "A mathematical function maps each element in the domain to exactly one value in the range. In choice C, every input value (-2, 0, 2, 4) is perfectly distinct."
+    },
+    {
+        q: "For the relation {(1, 6), (2, 8), (3, 10), (4, 12)}, what is the range?",
+        a: ["{6, 8, 10, 12}", "{1, 2, 3, 4}", "{1, 6, 2, 8}", "{4, 12}"],
+        c: 0,
+        e: "The range contains the output values of a relation, which are the second items (y-coordinates) in ordered pairs."
+    },
+    {
+        q: "The total printing cost depends on the number of pages printed. The shop charges the same amount for each page. In this situation, what is the independent variable?",
+        a: ["Total printing cost", "Cost per page", "Printing machine used", "Number of pages printed"],
+        c: 3,
+        e: "The independent variable drives the change. The total calculated output cost is directly driven by your chosen number of pages printed."
+    },
+    {
+        q: "A line passes through the points (2, 5) and (6, 13). What is the slope of the line?",
+        a: ["8", "4", "2", "1/2"],
+        c: 2,
+        e: "Slope equation: m = (y₂ - y₁) / (x₂ - x₁). Substituting values gives: (13 - 5) / (6 - 2) = 8 / 4 = 2."
+    },
+    {
+        q: "A delivery service charges a fixed booking fee of ₱40 plus ₱12 for every kilometer traveled. What linear function represents the total cost C for k kilometers?",
+        a: ["C = 12k + 40", "C = 40k + 12", "C = 52k", "C = 40k - 12"],
+        c: 0,
+        e: "The variable mileage expense rate (12 times k) plus the constant initial base booking fee (40) yields the function C = 12k + 40."
+    },
+    {
+        q: "Which value of x must be excluded from the domain of the function y = 5/(x - 3)?",
+        a: ["-3", "0", "2", "3"],
+        c: 3,
+        e: "Division by zero is undefined. Setting the denominator x - 3 = 0 shows that x = 3 must be excluded from the domain."
+    },
+    {
+        q: "A table of values shows the ordered pairs (-2, 7), (0, 3), (4, -1), and (6, -5). What is the domain of the relation?",
+        a: ["{7, 3, -1, -5}", "{-2, 0, 4, 6}", "{-2, 7, 0, 3}", "{-5, -1, 3, 7}"],
+        c: 1,
+        e: "The domain is the complete collection of all individual first elements (x-coordinates) from the given structured points: {-2, 0, 4, 6}."
+    },
+    {
+        q: "If f(x) = 3x - 4, what is f(5)?",
+        a: ["11", "15", "19", "-1"],
+        c: 0,
+        e: "Evaluating the algebraic function with an input of 5 gives: f(5) = 3(5) - 4 = 15 - 4 = 11."
+    },
+    {
+        q: "A line crosses the y-axis at the point (0, -6). What does -6 represent in the linear function?",
+        a: ["Slope", "X-intercept", "Domain", "Y-intercept"],
+        c: 3,
+        e: "The specific coordinate position value where an analytical line crosses the vertical y-axis (where x=0) defines its y-intercept."
+    },
+    {
+        q: "The graph of a linear function rises from left to right. What can be concluded about its slope?",
+        a: ["The slope is zero.", "The slope is positive.", "The slope is undefined.", "The slope is negative."],
+        c: 1,
+        e: "Any line that rises or moves upward from left to right has a positive slope."
+    },
+    {
+        q: "What type of graph is represented by the equation y = 4?",
+        a: ["A horizontal line", "A vertical line", "A curved graph", "A line with undefined slope"],
+        c: 0,
+        e: "An algebraic function of the form y = c maintains the exact same output across all inputs, creating a flat, horizontal line."
+    },
+    {
+        q: "Which equation does not represent a linear function?",
+        a: ["y = 2x + 5", "f(x) = -3x", "y = x² + 1", "f(x) = 7x - 4"],
+        c: 2,
+        e: "A linear function requires variables with a highest degree of 1. Because y = x² + 1 contains a squared term, it forms a quadratic curve."
+    },
+    {
+        q: "A graph crosses the x-axis at the point (8, 0). What is the x-intercept of the graph?",
+        a: ["0", "-8", "(0, 8)", "8"],
+        c: 3,
+        e: "The coordinate value where a functional trajectory makes contact with the horizontal x-axis line is the x-intercept."
+    },
+    {
+        q: "Which table represents a linear function?",
+        a: ["x: 1,2,3,4 | y: 2,4,8,16", "x: 1,2,3,4 | y: 5,8,11,14", "x: 1,2,3,4 | y: 1,4,9,16", "x: 1,2,3,4 | y: 3,6,12,24"],
+        c: 1,
+        e: "Linear functions display a constant rate of change. In Option B, each 1-unit increase in x results in a steady, fixed add-on of +3 to the y value."
+    },
+    {
+        q: "A water tank is filled at a constant rate. Minutes: [1, 2, 3, 4] | Liters: [15, 30, 45, 60]. How many liters of water will be in the tank after 6 minutes?",
+        a: ["90 liters", "75 liters", "80 liters", "100 liters"],
+        c: 0,
+        e: "The filling sequence shows a constant progression of 15 liters per minute. Following this pattern, 6 minutes yields: 6 × 15 = 90 liters."
+    },
+    {
+        q: "For the linear function f(x) = 2x - 10, what value of x makes f(x) = 0?",
+        a: ["-5", "0", "5", "10"],
+        c: 2,
+        e: "To solve for the zero of the function, set f(x) = 0: 2x - 10 = 0 → 2x = 10 → x = 5."
+    },
+    {
+        q: "A school booth sells notebooks for ₱18 each. If the total sales from notebooks is ₱450, how many notebooks were sold?",
+        a: ["20", "25", "30", "35"],
+        c: 1,
+        e: "Dividing total monetary sales revenue by individual product unit costs gives the quantity sold: 450 / 18 = 25 notebooks."
+    },
+    {
+        q: "A tricycle ride costs ₱20 for the first kilometer and ₱8 for each additional kilometer. If C represents the total cost and k represents the number of additional kilometers, what function represents the total cost?",
+        a: ["C = 8k", "C = 20k + 8", "C = 28k", "C = 8k + 20"],
+        c: 3,
+        e: "The total cost is calculated by taking the fixed baseline amount for the first kilometer (20) and adding the variable cost for additional distance (8 per kilometer, or 8k)."
+    },
+    {
+        q: "Line a has a slope of 3. Line b is parallel to line a. What must be the slope of line b?",
+        a: ["-3", "1/3", "-1/3", "3"],
+        c: 3,
+        e: "Parallel lines run in the same direction along a plane, which means they have equal slopes."
+    },
+    {
+        q: "A line has a slope of 2. What slope must another line have so that the two lines are perpendicular?",
+        a: ["2", "-2", "1/2", "-1/2"],
+        c: 3,
+        e: "Perpendicular lines intersect at right angles, and their slopes are negative reciprocals of each other. The negative reciprocal of 2 is -1/2."
+    },
+    {
+        q: "A quadrilateral has both pairs of opposite sides parallel. What is the most general classification of the quadrilateral?",
+        a: ["Trapezoid", "Parallelogram", "Kite", "Pentagon"],
+        c: 1,
+        e: "A parallelogram is defined as a quadrilateral where both pairs of opposite sides run parallel to each other."
+    },
+    {
+        q: "In a parallelogram, one angle measures 110°. What is the measure of the opposite angle?",
+        a: ["70°", "90°", "100°", "110°"],
+        c: 3,
+        e: "A key property of any parallelogram is that opposite interior angles are congruent, meaning they have equal measures."
+    },
+    {
+        q: "A quadrilateral has four right angles, but its adjacent sides are not necessarily equal. What quadrilateral is described?",
+        a: ["Rectangle", "Rhombus", "Kite", "Trapezoid"],
+        c: 0,
+        e: "A rectangle is a quadrilateral defined by having four right angles, while its adjacent sides can have different lengths."
+    },
+    {
+        q: "A quadrilateral has four congruent sides, but its angles are not necessarily right angles. What quadrilateral is described?",
+        a: ["Rectangle", "Square", "Rhombus", "Trapezoid"],
+        c: 2,
+        e: "A rhombus is a quadrilateral defined by having four congruent sides, without requiring right angles."
+    },
+    {
+        q: "Which statement best explains why every square is also a rectangle and a rhombus?",
+        a: ["A square has four sides and four angles.", "A square has only one pair of parallel sides.", "A square has four right angles and four congruent sides.", "A square has diagonals that are always unequal."],
+        c: 2,
+        e: "A square combines the defining features of both shapes: it has the four right angles of a rectangle and the four congruent sides of a rhombus."
+    },
+    {
+        q: "A quadrilateral has exactly one pair of parallel sides, based on the exclusive definition of a trapezoid. What is the most accurate classification of the quadrilateral?",
+        a: ["Trapezoid", "Rectangle", "Rhombus", "Square"],
+        c: 0,
+        e: "Under the exclusive geometric definition, a quadrilateral with exactly one pair of parallel sides is classified as a trapezoid."
+    },
+    {
+        q: "An isosceles trapezoid has two base angles on the same base. What must be true about those base angles?",
+        a: ["They are always supplementary.", "They are always right angles.", "They are congruent.", "They are vertical angles."],
+        c: 2,
+        e: "An isosceles trapezoid is symmetric, meaning the pairs of base angles along the same base are congruent."
+    },
+    {
+        q: "A quadrilateral has two pairs of adjacent congruent sides, but opposite sides are not necessarily parallel. What quadrilateral is described?",
+        a: ["Rectangle", "Kite", "Trapezoid", "Parallelogram"],
+        c: 1,
+        e: "A kite is a quadrilateral defined by having two distinct pairs of adjacent congruent sides, while its opposite sides are not parallel."
+    },
+    {
+        q: "In a parallelogram, the diagonals intersect at point M. If one diagonal has endpoints A and C, what must point M do to diagonal AC?",
+        a: ["Divide AC into two congruent parts", "Make AC perpendicular to one side", "Extend AC beyond point C", "Change AC into a ray"],
+        c: 0,
+        e: "The diagonals of a parallelogram bisect each other, meaning they intersect at their exact midpoints and divide each line into two equal, congruent parts."
+    },
+    {
+        q: "A rectangle has diagonals AC and BD. If AC measures 14 cm, what is the measure of BD?",
+        a: ["7 cm", "10 cm", "14 cm", "28 cm"],
+        c: 2,
+        e: "The diagonals of a rectangle are always equal in length. If diagonal AC is 14 cm, then diagonal BD must also be 14 cm."
+    },
+    {
+        q: "A rhombus is drawn on grid paper. Its diagonals intersect at a right angle. What property of the rhombus is being shown?",
+        a: ["Its opposite angles are always right angles.", "Its diagonals are always unequal.", "Its adjacent sides are always perpendicular.", "Its diagonals are perpendicular."],
+        c: 3,
+        e: "A defining structural property of any rhombus is that its diagonals are perpendicular to each other, meaning they intersect at a 90° angle."
+    },
+    {
+        q: "A square has diagonals AC and BD. Which statement correctly describes these diagonals?",
+        a: ["They are congruent and perpendicular.", "They are parallel and unequal.", "They are perpendicular but never congruent.", "They are congruent but do not intersect."],
+        c: 0,
+        e: "Because a square is both a rectangle and a rhombus, its diagonals share the properties of both shapes: they are equal in length (congruent) and intersect at a 90° angle (perpendicular)."
+    },
+    {
+        q: "The endpoints of one diagonal of a quadrilateral are (-2, 4) and (6, 8). The midpoint of this diagonal is (2, 6). What should be true about the other diagonal if the quadrilateral is a parallelogram?",
+        a: ["It should have a different midpoint.", "It should also have midpoint (2, 6).", "It should be longer than the first diagonal.", "It should be parallel to the first diagonal."],
+        c: 1,
+        e: "Since the diagonals of a parallelogram bisect each other, they must intersect at the exact same midpoint."
+    },
+    {
+        q: "A quadrilateral on a coordinate plane has each pair of opposite sides with equal slopes. What classification is best supported by this evidence?",
+        a: ["Kite", "Trapezoid", "Parallelogram", "Pentagon"],
+        c: 2,
+        e: "Equal slopes mean that lines run parallel to each other. If both pairs of opposite sides have equal slopes, the shape is a parallelogram."
+    },
+    {
+        q: "Which evidence is enough to justify that a quadrilateral is a parallelogram?",
+        a: ["It has four sides.", "It has one pair of congruent angles.", "It has diagonals that intersect.", "It has both pairs of opposite sides parallel."],
+        c: 3,
+        e: "By definition, a quadrilateral is confirmed to be a parallelogram if both pairs of opposite sides are parallel."
+    }
+];
+
+let globalIdx = 0;
+let dynamicScore = 0;
+
+function initializeQuizEngine() {
+    document.getElementById("start-screen").classList.remove("active");
+    document.getElementById("quiz-screen").classList.add("active");
+    renderCurrentQuestion();
+}
+
+function renderCurrentQuestion() {
+    const expPanel = document.getElementById("explanation-box");
+    expPanel.style.display = "none";
+    expPanel.className = "explanation-panel";
+
+    const activeQuestion = dataset[globalIdx];
+    document.getElementById("progress-indicator").innerText = `Question ${globalIdx + 1} of ${dataset.length}`;
+    document.getElementById("question-text").innerText = activeQuestion.q;
+
+    const optionButtons = document.querySelectorAll(".choice-btn");
+    optionButtons.forEach((btn, index) => {
+        btn.innerText = `${String.fromCharCode(65 + index)}. ${activeQuestion.a[index]}`;
+        btn.className = `choice-btn c-${index}`;
+        btn.removeAttribute("disabled");
+    });
+}
+
+function verifySelection(userChoiceIdx) {
+    const currentItem = dataset[globalIdx];
+    const optionButtons = document.querySelectorAll(".choice-btn");
+    const expPanel = document.getElementById("explanation-box");
+    const statusHeader = document.getElementById("status-text");
+    const bodyExplanation = document.getElementById("explanation-text");
+
+    optionButtons.forEach(btn => btn.setAttribute("disabled", "true"));
+
+    if (userChoiceIdx === currentItem.c) {
+        dynamicScore++;
+        document.getElementById("score-indicator").innerText = `Points: ${dynamicScore * 1000}`;
+        optionButtons[userChoiceIdx].classList.add("correct-glow");
+        expPanel.classList.add("correct-panel");
+        statusHeader.innerHTML = `<span style="color: var(--color-correct)">✓ Correct Answer</span>`;
+        bodyExplanation.innerText = currentItem.e;
+    } else {
+        optionButtons[userChoiceIdx].classList.add("wrong-glow");
+        optionButtons[currentItem.c].classList.add("correct-glow");
+        expPanel.classList.add("wrong-panel");
+        statusHeader.innerHTML = `<span style="color: var(--color-wrong)">✕ Incorrect Assessment</span>`;
+        bodyExplanation.innerText = `The correct answer is Choice ${String.fromCharCode(65 + currentItem.c)}. ${currentItem.e}`;
+    }
+
+    expPanel.style.display = "block";
+}
+
+function advanceQuiz() {
+    globalIdx++;
+    if (globalIdx < dataset.length) {
+        renderCurrentQuestion();
+    } else {
+        showEvaluationSummary();
+    }
+}
+
+function showEvaluationSummary() {
+    document.getElementById("quiz-screen").classList.remove("active");
+    const endPanel = document.getElementById("result-screen");
+    endPanel.classList.add("active");
+
+    document.getElementById("final-metrics").innerText = `${dynamicScore} / 40`;
+    
+    const performancePercent = (dynamicScore / dataset.length) * 100;
+    const feedbackField = document.getElementById("performance-feedback");
+
+    if (performancePercent >= 90) {
+        feedbackField.innerText = "Excellent capability! Your foundational understanding of geometry relationships, line functions, and quadrilateral properties is exceptional.";
+    } else if (performancePercent >= 75) {
+        feedbackField.innerText = "Solid logical mastery. You demonstrate clear competence across linear graphs and polynomial expressions, with room for minor refinement.";
+    } else {
+        feedbackField.innerText = "Diagnostic review recommended. Review the explanations provided during the incorrect verification intervals to build confidence in core problem-solving areas.";
+    }
+}
+</script>
+</body>
+</html>
